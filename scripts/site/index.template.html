@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="{{HTML_LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{{HEAD}}
+<style>
+  :root {
+    --paper: #f5f5f7;
+    --card: #ffffff;
+    --ink: #1d1d1f;
+    --muted: #6e6e73;
+    --line: rgba(0, 0, 0, .08);
+    --green: #1f6b66;
+    --green-hover: #17534f;
+    --radius: 18px;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 17px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--green); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  img { max-width: 100%; height: auto; display: block; }
+
+
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+  nav {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(245, 245, 247, .82);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid var(--line);
+  }
+  nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 56px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--ink); }
+  .brand:hover { text-decoration: none; }
+  .brand img { width: 28px; height: 28px; }
+  .nav-links { display: flex; align-items: center; gap: 20px; font-size: 15px; }
+  .nav-links a { color: var(--ink); }
+  .lang-toggle {
+    display: inline-block; text-decoration: none;
+    font: inherit; font-size: 13px; color: var(--muted);
+    background: none; border: 1px solid var(--line); border-radius: 999px;
+    padding: 4px 12px; cursor: pointer;
+  }
+  .lang-toggle:hover { color: var(--ink); border-color: rgba(0,0,0,.18); }
+  /* 语言菜单：<details> 下拉，不靠 JS；当前语言作标题 */
+  .langs { position: relative; }
+  .langs summary { list-style: none; }
+  .langs summary::-webkit-details-marker { display: none; }
+  .langs summary::after { content: " ▾"; font-size: 11px; }
+  .langs-menu {
+    position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; min-width: 140px;
+    display: flex; flex-direction: column; padding: 6px;
+    background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 10px 32px rgba(0,0,0,.12);
+  }
+  .langs-menu a { display: block; padding: 7px 12px; border-radius: 8px; font-size: 14px; white-space: nowrap; }
+  .langs-menu a:hover { background: var(--alt, #f5f5f7); text-decoration: none; }
+
+  .hero { text-align: center; padding: 88px 24px 56px; }
+  .hero .icon { width: 128px; height: 128px; margin: 0 auto 28px; }
+  .narrow { max-width: 760px; }
+  .definition { font-size: 19px; line-height: 1.7; margin: 0; text-align: left; }
+  .table-scroll { overflow-x: auto; }
+  table.compare { max-width: 1000px; }
+  table.compare th { padding: 16px 24px; text-align: left; font-size: 15px; border-bottom: 1px solid var(--line); }
+  table.compare td { text-align: left; color: var(--ink); font-size: 15px; }
+  table.compare td:first-child { color: var(--muted); }
+  table.compare th:nth-child(2), table.compare td:nth-child(2) { background: rgba(44, 115, 85, .06); font-weight: 600; }
+  table.compare th, table.compare td { padding-left: 18px; padding-right: 18px; }
+  .eyebrow { margin: 0 0 14px; font-size: 15px; font-weight: 600; letter-spacing: .02em; color: var(--green); }
+  .faq { max-width: 760px; margin: 0 auto; }
+  .faq details { background: var(--card); border-radius: 14px; padding: 18px 24px; margin-bottom: 12px; }
+  .faq summary { cursor: pointer; font-weight: 600; font-size: 17px; list-style: none; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: "+"; float: right; color: var(--muted); font-weight: 400; }
+  .faq details[open] summary::after { content: "–"; }
+  .faq p { margin: 10px 0 0; color: var(--muted); font-size: 16px; }
+  h1 {
+    font-size: clamp(40px, 7vw, 68px); line-height: 1.08; letter-spacing: -.02em;
+    margin: 0 0 18px; font-weight: 700;
+  }
+  .lead { font-size: clamp(18px, 2.4vw, 22px); color: var(--muted); margin: 0 auto 36px; max-width: 640px; }
+  .actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 13px 26px; border-radius: 999px; font-size: 17px; font-weight: 500;
+  }
+  .btn:hover { text-decoration: none; }
+  .btn-primary { background: var(--green); color: #fff; }
+  .btn-primary:hover { background: var(--green-hover); }
+  .btn-secondary { color: var(--ink); border: 1px solid rgba(0,0,0,.15); }
+  .btn-secondary:hover { background: rgba(0,0,0,.03); }
+  .meta { margin-top: 16px; font-size: 14px; color: var(--muted); }
+
+  .shot {
+    margin: 0 auto; max-width: 1000px;
+    border-radius: 14px; overflow: hidden;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .14), 0 0 0 1px rgba(0,0,0,.06);
+    background: transparent; /* 截图自带窗口圆角（透明角） */
+  }
+
+  section.wrap { padding-top: 112px; }
+  h2 {
+    font-size: clamp(30px, 4.4vw, 44px); line-height: 1.15; letter-spacing: -.015em;
+    margin: 0 0 14px; text-align: center; font-weight: 700;
+  }
+  .section-lead { text-align: center; color: var(--muted); margin: 0 auto 48px; max-width: 620px; font-size: 19px; }
+
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .card {
+    background: var(--card); border-radius: var(--radius); padding: 28px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+  }
+  .card .glyph { width: 36px; height: 36px; color: var(--green); margin-bottom: 14px; }
+  .card h3 { margin: 0 0 6px; font-size: 19px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15.5px; }
+
+  .split { display: grid; grid-template-columns: 1fr 1.4fr; gap: 48px; align-items: center; }
+  .split h2, .split .section-lead { text-align: left; margin-left: 0; }
+
+  .steps { counter-reset: step; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .step { background: var(--card); border-radius: var(--radius); padding: 28px; position: relative; }
+  .step::before {
+    counter-increment: step; content: counter(step);
+    display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+    background: var(--green); color: #fff; font-weight: 600; font-size: 15px; margin-bottom: 14px;
+  }
+  .step h3 { margin: 0 0 6px; font-size: 18px; }
+  .step p { margin: 0; color: var(--muted); font-size: 15.5px; }
+  .install-download { margin: -16px 0 40px; }
+  .note { text-align: center; color: var(--muted); font-size: 14px; margin-top: 22px; }
+
+  table { width: 100%; max-width: 640px; margin: 0 auto; border-collapse: collapse; background: var(--card); border-radius: var(--radius); overflow: hidden; }
+  td { padding: 16px 24px; border-bottom: 1px solid var(--line); font-size: 16px; }
+  tr:last-child td { border-bottom: none; }
+  td:last-child { text-align: right; color: var(--muted); }
+  kbd {
+    font: 500 14px -apple-system, BlinkMacSystemFont, sans-serif; color: var(--ink);
+    background: var(--paper); border: 1px solid var(--line); border-bottom-width: 2px;
+    border-radius: 6px; padding: 2px 8px; margin-left: 4px;
+  }
+
+  footer.wrap { padding-top: 96px; padding-bottom: 56px; text-align: center; color: var(--muted); font-size: 14px; }
+  footer p { margin: 6px 0; }
+
+  @media (max-width: 820px) {
+    .grid, .steps { grid-template-columns: 1fr; }
+    .split { grid-template-columns: 1fr; gap: 28px; }
+    .split h2, .split .section-lead { text-align: center; margin-left: auto; }
+    .hero { padding: 56px 24px 40px; }
+    section.wrap { padding-top: 80px; }
+    .nav-links .hide-sm { display: none; }
+    td { padding: 14px 16px; }
+  }
+  pre.cmd { max-width: 760px; margin: 0 auto; background: var(--card); border-radius: 14px; padding: 18px 22px; overflow-x: auto; font: 14px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
+  pre.cmd code { white-space: pre; }
+  .gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; max-width: 1080px; margin: 0 auto; }
+  .gallery figure { margin: 0; }
+  .gallery .shot { border-radius: 12px; }
+  .gallery figcaption { margin-top: 10px; font-size: 15px; color: var(--muted); text-align: center; }
+  @media (max-width: 820px) { .gallery { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#"><img src="{{BASE}}images/favicon.png" width="28" height="28" alt=""><span lang="zh">山海</span><span lang="en">Shanhai</span></a>
+    <div class="nav-links">
+      <a class="hide-sm" href="#features"><span lang="zh">功能</span><span lang="en">Features</span></a>
+      <a class="hide-sm" href="#install"><span lang="zh">安装</span><span lang="en">Install</span></a>
+      <a href="https://github.com/chengffei/shanhai">GitHub</a>
+      {{LANG_TOGGLE}}
+    </div>
+  </div>
+</nav>
+
+<header class="hero wrap">
+  <img class="icon" src="{{BASE}}images/icon-256.png" width="128" height="128" alt="<span lang="zh">山海图标</span><span lang="en">Shanhai app icon</span>">
+  <p class="eyebrow"><span lang="zh">开源的原生 Mac 地球仪</span><span lang="en">An open-source native globe for Mac</span></p>
+  <h1><span lang="zh">点一下，就知道那是哪里。</span><span lang="en">Click anywhere. Learn where it is.</span></h1>
+  <p class="lead">
+    <span lang="zh">任何国家、任何省份，看它的简介、风土人情、历史大事和名人。全部离线，不联网。</span>
+    <span lang="en">Any country or province: an overview, customs, history, key events and notable people. Fully offline. The interface is in Chinese.</span>
+  </p>
+  <div class="actions">
+    <a class="btn btn-primary" href="https://github.com/chengffei/shanhai/releases/latest"><span lang="zh">下载山海</span><span lang="en">Download Shanhai</span></a>
+    <a class="btn btn-secondary" href="https://github.com/chengffei/shanhai"><span lang="zh">查看源码</span><span lang="en">View on GitHub</span></a>
+  </div>
+  <p class="meta">
+    <span lang="zh">免费开源，原生 Mac 应用，macOS 26 或更高，Apple 芯片</span>
+    <span lang="en">Free and open source. Native Mac app. macOS 26 or later, Apple silicon. Chinese interface.</span>
+  </p>
+</header>
+
+<div class="wrap">
+  <div class="shot">
+    <img src="{{BASE}}political.jpg" width="1600" height="1025" alt="<span lang="zh">山海的普通风格：政区图地球，选中中国，右侧是介绍面板</span><span lang="en">Shanhai in the political style, with China selected and the information panel open</span>" loading="eager">
+  </div>
+</div>
+
+<section id="about" class="wrap narrow">
+  <h2><span lang="zh">山海是什么？</span><span lang="en">What is Shanhai?</span></h2>
+  <p class="definition">
+    <span lang="zh">山海是免费开源的 Mac 地球仪，名字取自《山海经》。它用自写的 Metal 渲染器画出地球，全球 4468 个省级区都能点选，右侧面板讲这个地方的基本资料、风土人情、历史和名人。四种风格、3D 地形和季风模拟，让地理变得好看也好懂。所有数据都打包在应用里，不联网。界面只有中文。</span>
+    <span lang="en">Shanhai is a free, open-source globe for Mac, named after the Classic of Mountains and Seas. It draws the Earth with its own Metal renderer. You can click any of 4,468 provinces worldwide, and a side panel tells you about the place: basic facts, customs, history and notable people. Four map styles, 3D terrain and a monsoon simulation make geography good to look at and easy to follow. All data ships inside the app, so it works offline. The interface is in Chinese only.</span>
+  </p>
+</section>
+
+<section id="features" class="wrap">
+  <h2><span lang="zh">一颗地球，四种看法。</span><span lang="en">One globe, four ways to see it.</span></h2>
+  <p class="section-lead"><span lang="zh">普通、地形、复古、黑金，随时切换。</span><span lang="en">Political, terrain, vintage and black gold, one keystroke apart.</span></p>
+  <div class="gallery">
+    <figure><div class="shot"><img src="{{BASE}}terrain.jpg" width="1600" height="1025" alt="<span lang="zh">地形风格的 3D 视角</span><span lang="en">Terrain style in 3D</span>" loading="lazy"></div><figcaption><span lang="zh">地形：卫星影像加立体起伏</span><span lang="en">Terrain: satellite imagery with relief</span></figcaption></figure>
+    <figure><div class="shot"><img src="{{BASE}}monsoon.jpg" width="1600" height="1025" alt="<span lang="zh">黑金风格叠加季风图层</span><span lang="en">Black gold style with the monsoon layer</span>" loading="lazy"></div><figcaption><span lang="zh">黑金加季风：逐月风场与雨带</span><span lang="en">Black gold with monsoon: winds and rain, month by month</span></figcaption></figure>
+    <figure><div class="shot"><img src="{{BASE}}vintage.jpg" width="1600" height="1025" alt="<span lang="zh">复古风格的地球仪</span><span lang="en">Vintage globe style</span>" loading="lazy"></div><figcaption><span lang="zh">复古：焦糖皮面地球仪</span><span lang="en">Vintage: a caramel leather globe</span></figcaption></figure>
+  </div>
+  <div class="grid" style="margin-top:48px">
+    <div class="card">
+      <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>
+      <h3><span lang="zh">点到省一级</span><span lang="en">Down to provinces</span></h3>
+      <p><span lang="zh">全球 4468 个省级区。远看选国家，放大后选省。</span><span lang="en">4,468 provinces worldwide. Pick a country from afar, a province up close.</span></p>
+    </div>
+    <div class="card">
+      <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+      <h3><span lang="zh">右侧介绍</span><span lang="en">The story of a place</span></h3>
+      <p><span lang="zh">基本资料、简介、风土人情、历史、发生在这里的大事、出生或活跃在这里的名人。</span><span lang="en">Facts, an overview, customs, history, events that happened there and the people born or active there.</span></p>
+    </div>
+    <div class="card">
+      <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18 9 8l4 6 3-4 5 8z"/></svg>
+      <h3><span lang="zh">3D 地形</span><span lang="en">3D terrain</span></h3>
+      <p><span lang="zh">倾斜视角看山脉起伏，晕渲、山体投影和环境光遮蔽都在着色器里实时计算。</span><span lang="en">Tilt to see mountains rise. Hillshading, shadows and ambient occlusion are computed live in shaders.</span></p>
+    </div>
+    <div class="card">
+      <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h15a3 3 0 1 1-3 3"/><path d="M3 16h7"/></svg>
+      <h3><span lang="zh">季风模拟</span><span lang="en">Monsoon simulation</span></h3>
+      <p><span lang="zh">逐月地面风粒子、降水、季风区和雨带中心线，可播放，可拖动月份。</span><span lang="en">Monthly surface winds as particles, rainfall, monsoon regions and the rain belt. Play it or drag through the months.</span></p>
+    </div>
+    <div class="card">
+      <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>
+      <h3><span lang="zh">搜索</span><span lang="en">Search</span></h3>
+      <p><span lang="zh">国家、省份、城市，选中后自动飞过去。</span><span lang="en">Countries, provinces and cities. Pick one and the globe flies there.</span></p>
+    </div>
+    <div class="card">
+      <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10M8 9l4 4 4-4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+      <h3><span lang="zh">完全离线</span><span lang="en">Fully offline</span></h3>
+      <p><span lang="zh">地图、卫星影像和所有文字都打包在应用里，不需要网络，也不收集数据。</span><span lang="en">Maps, satellite imagery and all the text ship inside the app. No network needed, no data collected.</span></p>
+    </div>
+  </div>
+</section>
+
+<section id="install" class="wrap">
+  <h2><span lang="zh">安装</span><span lang="en">Install</span></h2>
+  <p class="section-lead">
+    <span lang="zh">在终端里运行一行命令，脚本会校验签名后装进「应用程序」。</span>
+    <span lang="en">One line in Terminal. The script checks the signature and puts Shanhai in Applications.</span>
+  </p>
+  <pre class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/chengffei/shanhai/main/install.sh | bash</code></pre>
+  <p class="note" style="margin-bottom:40px">
+    <span lang="zh">也可以<a href="https://github.com/chengffei/shanhai/releases/latest">下载磁盘映像</a>手动安装，步骤如下。</span>
+    <span lang="en">Or <a href="https://github.com/chengffei/shanhai/releases/latest">download the disk image</a> and install it by hand:</span>
+  </p>
+  <div class="steps">
+    <div class="step">
+      <h3><span lang="zh">拖进「应用程序」</span><span lang="en">Drag to Applications</span></h3>
+      <p><span lang="zh">打开下载的 dmg，把山海拖到「应用程序」文件夹。</span><span lang="en">Open the disk image and drag Shanhai into the Applications folder.</span></p>
+    </div>
+    <div class="step">
+      <h3><span lang="zh">先打开一次</span><span lang="en">Open it once</span></h3>
+      <p><span lang="zh">双击山海，系统提示无法验证开发者，点「完成」。</span><span lang="en">Double-click Shanhai. When macOS says it can’t verify the developer, click Done.</span></p>
+    </div>
+    <div class="step">
+      <h3><span lang="zh">在设置里放行</span><span lang="en">Allow in Settings</span></h3>
+      <p><span lang="zh">「系统设置 › 隐私与安全性」拉到底部，点「仍要打开」。</span><span lang="en">In System Settings › Privacy &amp; Security, scroll down and click Open Anyway.</span></p>
+    </div>
+  </div>
+  <p class="note">
+    <span lang="zh">需要 macOS 26 或更高、Apple 芯片。安装包约 400 MB，主要是高清卫星底图。</span>
+    <span lang="en">Requires macOS 26 or later on Apple silicon. The download is about 400 MB, mostly high-resolution satellite maps.</span>
+  </p>
+</section>
+
+<section id="faq" class="wrap">
+  <h2><span lang="zh">常见问题</span><span lang="en">FAQ</span></h2>
+  <p class="section-lead"><span lang="zh">安装和使用中最常被问到的几件事。</span><span lang="en">Common questions about installing and using Shanhai.</span></p>
+  <div class="faq">
+    <details><summary><span lang="zh">山海有英文界面吗？</span><span lang="en">Does Shanhai have an English interface?</span></summary><p><span lang="zh">没有。山海是为中文读者做的，界面和所有介绍文字都是中文。</span><span lang="en">No. Shanhai is made for Chinese readers; the interface and all place descriptions are in Chinese.</span></p></details>
+    <details><summary><span lang="zh">需要联网吗？</span><span lang="en">Does it need the internet?</span></summary><p><span lang="zh">不需要。地图、卫星影像和介绍文字都打包在应用里。</span><span lang="en">No. Maps, satellite imagery and descriptions are all inside the app.</span></p></details>
+    <details><summary><span lang="zh">介绍文字从哪来？</span><span lang="en">Where do the descriptions come from?</span></summary><p><span lang="zh">来自维基百科与维基数据等开放来源，整理后随应用打包。卫星影像来自 Sentinel-2 cloudless。</span><span lang="en">From open sources such as Wikipedia and Wikidata, compiled and bundled with the app. Satellite imagery is Sentinel-2 cloudless.</span></p></details>
+    <details><summary><span lang="zh">山海免费吗？</span><span lang="en">Is Shanhai free?</span></summary><p><span lang="zh">免费，并以 GPL-3.0 协议开源。</span><span lang="en">Yes. Shanhai is free and open source under the GPL-3.0.</span></p></details>
+    <details><summary><span lang="zh">为什么 macOS 提示无法验证开发者？</span><span lang="en">Why does macOS say it can’t verify the developer?</span></summary><p><span lang="zh">山海没有经过 Apple 公证。用终端命令安装就不会提示；或者先打开一次并关掉提示，再到「系统设置 › 隐私与安全性」点「仍要打开」。</span><span lang="en">Shanhai isn’t notarized by Apple. Install with the Terminal command to avoid the warning, or open the app once, dismiss the warning, then click Open Anyway in System Settings › Privacy &amp; Security.</span></p></details>
+    <details><summary><span lang="zh">Intel Mac 或旧系统能用吗？</span><span lang="en">Does it run on Intel Macs or older macOS?</span></summary><p><span lang="zh">不能。山海需要 Apple 芯片和 macOS 26 或更高。</span><span lang="en">No. Shanhai needs Apple silicon and macOS 26 or later.</span></p></details>
+  </div>
+</section>
+
+<footer class="wrap">
+  <p><span lang="zh">山海以 GPL-3.0 协议开源</span><span lang="en">Shanhai is open source under the GPL-3.0</span></p>
+  <p><a href="https://github.com/chengffei/shanhai">github.com/chengffei/shanhai</a></p>
+  <p>
+    <span lang="zh">作者 <a href="https://github.com/chengffei">Felix Atelier</a> · 版本 {{VERSION}} · 最后更新 <time datetime="{{UPDATED}}">{{UPDATED_L}}</time></span>
+    <span lang="en">Made by <a href="https://github.com/chengffei">Felix Atelier</a> · Version {{VERSION}} · Last updated <time datetime="{{UPDATED}}">{{UPDATED_L}}</time></span>
+  </p>
+</footer>
+<script>
+  for (const d of document.querySelectorAll('details.langs')) {
+    document.addEventListener('click', e => { if (!d.contains(e.target)) d.removeAttribute('open') })
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') d.removeAttribute('open') })
+  }
+</script>
+</body>
+</html>

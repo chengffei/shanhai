@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://chengffei.github.io/shanhai/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://chengffei.github.io/shanhai/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://chengffei.github.io/shanhai/en/"/>
+  </url>
+  <url>
+    <loc>https://chengffei.github.io/shanhai/en/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://chengffei.github.io/shanhai/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://chengffei.github.io/shanhai/en/"/>
+  </url>
+</urlset>

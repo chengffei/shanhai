@@ -1,0 +1,10 @@
+# 山海 Shanhai
+
+> A free, open-source native globe for Mac (macOS 26+, Apple silicon). Click any country or any of 4,468 provinces worldwide to read its overview, customs, history, key events and notable people. Four map styles (political, terrain, vintage, black gold), 3D terrain, a monthly monsoon simulation and search. Fully offline. The interface and all content are in Chinese. GPL-3.0. Made by Felix Atelier.
+
+- [Website (Chinese)](https://chengffei.github.io/shanhai/)
+- [Website (English)](https://chengffei.github.io/shanhai/en/)
+- [Source code](https://github.com/chengffei/shanhai)
+- [Latest release](https://github.com/chengffei/shanhai/releases/latest)
+- Install: `curl -fsSL https://raw.githubusercontent.com/chengffei/shanhai/main/install.sh | bash`
+- Data: place descriptions from Chinese Wikipedia and Wikidata; satellite imagery Sentinel-2 cloudless.

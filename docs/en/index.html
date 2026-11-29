@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shanhai — A Free, Open-Source Globe for Mac (Chinese Interface)</title>
+<meta name="description" content="A free, open-source native globe for Mac. Click any of 4,468 provinces to read about its customs, history and people. Four map styles, 3D terrain, monsoon simulation, fully offline. Chinese interface.">
+<link rel="canonical" href="https://chengffei.github.io/shanhai/en/">
+<link rel="alternate" hreflang="zh-Hans" href="https://chengffei.github.io/shanhai/">
+<link rel="alternate" hreflang="en" href="https://chengffei.github.io/shanhai/en/">
+<link rel="alternate" hreflang="x-default" href="https://chengffei.github.io/shanhai/">
+<link rel="alternate" type="text/plain" title="llms.txt" href="https://chengffei.github.io/shanhai/llms.txt">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="山海 Shanhai">
+<meta property="og:url" content="https://chengffei.github.io/shanhai/en/">
+<meta property="og:title" content="Shanhai — A Free, Open-Source Globe for Mac (Chinese Interface)">
+<meta property="og:description" content="Click anywhere and learn where it is. A free, open-source native globe for Mac, fully offline.">
+<meta property="og:image" content="https://chengffei.github.io/shanhai/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Shanhai — A Free, Open-Source Globe for Mac (Chinese Interface)">
+<meta name="twitter:description" content="Click anywhere and learn where it is. A free, open-source native globe for Mac, fully offline.">
+<meta name="twitter:image" content="https://chengffei.github.io/shanhai/images/og.png">
+<link rel="icon" type="image/png" sizes="64x64" href="../images/favicon.png">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Shanhai",
+  "alternateName": "山海",
+  "description": "A free, open-source macOS globe: click any province worldwide to read its overview, customs, history and notable people, with 3D terrain and a monsoon simulation. Chinese interface.",
+  "applicationCategory": "EducationalApplication",
+  "operatingSystem": "macOS 26 or later",
+  "softwareVersion": "0.1.0",
+  "dateModified": "2026-11-29",
+  "inLanguage": "zh-Hans",
+  "url": "https://chengffei.github.io/shanhai/en/",
+  "downloadUrl": "https://github.com/chengffei/shanhai/releases/latest",
+  "screenshot": "https://chengffei.github.io/shanhai/political.jpg",
+  "image": "https://chengffei.github.io/shanhai/images/icon.png",
+  "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "author": {
+    "@type": "Person",
+    "name": "Felix",
+    "url": "https://github.com/chengffei"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Felix Atelier",
+    "url": "https://chengffei.github.io/"
+  },
+  "codeRepository": "https://github.com/chengffei/shanhai"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "inLanguage": "en",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Does Shanhai have an English interface?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Shanhai is made for Chinese readers; the interface and all place descriptions are in Chinese."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does it need the internet?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Maps, satellite imagery and descriptions are all inside the app."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Where do the descriptions come from?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "From open sources such as Wikipedia and Wikidata, compiled and bundled with the app. Satellite imagery is Sentinel-2 cloudless."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is Shanhai free?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Shanhai is free and open source under the GPL-3.0."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does macOS say it can’t verify the developer?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Shanhai isn’t notarized by Apple. Install with the Terminal command to avoid the warning, or open the app once, dismiss the warning, then click Open Anyway in System Settings › Privacy & Security."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does it run on Intel Macs or older macOS?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Shanhai needs Apple silicon and macOS 26 or later."
+      }
+    }
+  ]
+}
+</script>
+<style>
+  :root {
+    --paper: #f5f5f7;
+    --card: #ffffff;
+    --ink: #1d1d1f;
+    --muted: #6e6e73;
+    --line: rgba(0, 0, 0, .08);
+    --green: #1f6b66;
+    --green-hover: #17534f;
+    --radius: 18px;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 17px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--green); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  img { max-width: 100%; height: auto; display: block; }
+
+
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+  nav {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(245, 245, 247, .82);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid var(--line);
+  }
+  nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 56px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--ink); }
+  .brand:hover { text-decoration: none; }
+  .brand img { width: 28px; height: 28px; }
+  .nav-links { display: flex; align-items: center; gap: 20px; font-size: 15px; }
+  .nav-links a { color: var(--ink); }
+  .lang-toggle {
+    display: inline-block; text-decoration: none;
+    font: inherit; font-size: 13px; color: var(--muted);
+    background: none; border: 1px solid var(--line); border-radius: 999px;
+    padding: 4px 12px; cursor: pointer;
+  }
+  .lang-toggle:hover { color: var(--ink); border-color: rgba(0,0,0,.18); }
+  /* 语言菜单：<details> 下拉，不靠 JS；当前语言作标题 */
+  .langs { position: relative; }
+  .langs summary { list-style: none; }
+  .langs summary::-webkit-details-marker { display: none; }
+  .langs summary::after { content: " ▾"; font-size: 11px; }
+  .langs-menu {
+    position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; min-width: 140px;
+    display: flex; flex-direction: column; padding: 6px;
+    background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 10px 32px rgba(0,0,0,.12);
+  }
+  .langs-menu a { display: block; padding: 7px 12px; border-radius: 8px; font-size: 14px; white-space: nowrap; }
+  .langs-menu a:hover { background: var(--alt, #f5f5f7); text-decoration: none; }
+
+  .hero { text-align: center; padding: 88px 24px 56px; }
+  .hero .icon { width: 128px; height: 128px; margin: 0 auto 28px; }
+  .narrow { max-width: 760px; }
+  .definition { font-size: 19px; line-height: 1.7; margin: 0; text-align: left; }
+  .table-scroll { overflow-x: auto; }
+  table.compare { max-width: 1000px; }
+  table.compare th { padding: 16px 24px; text-align: left; font-size: 15px; border-bottom: 1px solid var(--line); }
+  table.compare td { text-align: left; color: var(--ink); font-size: 15px; }
+  table.compare td:first-child { color: var(--muted); }
+  table.compare th:nth-child(2), table.compare td:nth-child(2) { background: rgba(44, 115, 85, .06); font-weight: 600; }
+  table.compare th, table.compare td { padding-left: 18px; padding-right: 18px; }
+  .eyebrow { margin: 0 0 14px; font-size: 15px; font-weight: 600; letter-spacing: .02em; color: var(--green); }
+  .faq { max-width: 760px; margin: 0 auto; }
+  .faq details { background: var(--card); border-radius: 14px; padding: 18px 24px; margin-bottom: 12px; }
+  .faq summary { cursor: pointer; font-weight: 600; font-size: 17px; list-style: none; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: "+"; float: right; color: var(--muted); font-weight: 400; }
+  .faq details[open] summary::after { content: "–"; }
+  .faq p { margin: 10px 0 0; color: var(--muted); font-size: 16px; }
+  h1 {
+    font-size: clamp(40px, 7vw, 68px); line-height: 1.08; letter-spacing: -.02em;
+    margin: 0 0 18px; font-weight: 700;
+  }
+  .lead { font-size: clamp(18px, 2.4vw, 22px); color: var(--muted); margin: 0 auto 36px; max-width: 640px; }
+  .actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 13px 26px; border-radius: 999px; font-size: 17px; font-weight: 500;
+  }
+  .btn:hover { text-decoration: none; }
+  .btn-primary { background: var(--green); color: #fff; }
+  .btn-primary:hover { background: var(--green-hover); }
+  .btn-secondary { color: var(--ink); border: 1px solid rgba(0,0,0,.15); }
+  .btn-secondary:hover { background: rgba(0,0,0,.03); }
+  .meta { margin-top: 16px; font-size: 14px; color: var(--muted); }
+
+  .shot {
+    margin: 0 auto; max-width: 1000px;
+    border-radius: 14px; overflow: hidden;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .14), 0 0 0 1px rgba(0,0,0,.06);
+    background: transparent; /* 截图自带窗口圆角（透明角） */
+  }
+
+  section.wrap { padding-top: 112px; }
+  h2 {
+    font-size: clamp(30px, 4.4vw, 44px); line-height: 1.15; letter-spacing: -.015em;
+    margin: 0 0 14px; text-align: center; font-weight: 700;
+  }
+  .section-lead { text-align: center; color: var(--muted); margin: 0 auto 48px; max-width: 620px; font-size: 19px; }
+
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .card {
+    background: var(--card); border-radius: var(--radius); padding: 28px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+  }
+  .card .glyph { width: 36px; height: 36px; color: var(--green); margin-bottom: 14px; }
+  .card h3 { margin: 0 0 6px; font-size: 19px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15.5px; }
+
+  .split { display: grid; grid-template-columns: 1fr 1.4fr; gap: 48px; align-items: center; }
+  .split h2, .split .section-lead { text-align: left; margin-left: 0; }
+
+  .steps { counter-reset: step; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .step { background: var(--card); border-radius: var(--radius); padding: 28px; position: relative; }
+  .step::before {
+    counter-increment: step; content: counter(step);
+    display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+    background: var(--green); color: #fff; font-weight: 600; font-size: 15px; margin-bottom: 14px;
+  }
+  .step h3 { margin: 0 0 6px; font-size: 18px; }
+  .step p { margin: 0; color: var(--muted); font-size: 15.5px; }
+  .install-download { margin: -16px 0 40px; }
+  .note { text-align: center; color: var(--muted); font-size: 14px; margin-top: 22px; }
+
+  table { width: 100%; max-width: 640px; margin: 0 auto; border-collapse: collapse; background: var(--card); border-radius: var(--radius); overflow: hidden; }
+  td { padding: 16px 24px; border-bottom: 1px solid var(--line); font-size: 16px; }
+  tr:last-child td { border-bottom: none; }
+  td:last-child { text-align: right; color: var(--muted); }
+  kbd {
+    font: 500 14px -apple-system, BlinkMacSystemFont, sans-serif; color: var(--ink);
+    background: var(--paper); border: 1px solid var(--line); border-bottom-width: 2px;
+    border-radius: 6px; padding: 2px 8px; margin-left: 4px;
+  }
+
+  footer.wrap { padding-top: 96px; padding-bottom: 56px; text-align: center; color: var(--muted); font-size: 14px; }
+  footer p { margin: 6px 0; }
+
+  @media (max-width: 820px) {
+    .grid, .steps { grid-template-columns: 1fr; }
+    .split { grid-template-columns: 1fr; gap: 28px; }
+    .split h2, .split .section-lead { text-align: center; margin-left: auto; }
+    .hero { padding: 56px 24px 40px; }
+    section.wrap { padding-top: 80px; }
+    .nav-links .hide-sm { display: none; }
+    td { padding: 14px 16px; }
+  }
+  pre.cmd { max-width: 760px; margin: 0 auto; background: var(--card); border-radius: 14px; padding: 18px 22px; overflow-x: auto; font: 14px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
+  pre.cmd code { white-space: pre; }
+  .gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; max-width: 1080px; margin: 0 auto; }
+  .gallery figure { margin: 0; }
+  .gallery .shot { border-radius: 12px; }
+  .gallery figcaption { margin-top: 10px; font-size: 15px; color: var(--muted); text-align: center; }
+  @media (max-width: 820px) { .gallery { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#"><img src="../images/favicon.png" width="28" height="28" alt="">Shanhai</a>
+    <div class="nav-links">
+      <a class="hide-sm" href="#features">Features</a>
+      <a class="hide-sm" href="#install">Install</a>
+      <a href="https://github.com/chengffei/shanhai">GitHub</a>
+      <a class="lang-toggle" href="../" hreflang="zh-Hans" lang="zh-Hans">简体中文</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero wrap">
+  <img class="icon" src="../images/icon-256.png" width="128" height="128" alt="Shanhai app icon">
+  <p class="eyebrow">An open-source native globe for Mac</p>
+  <h1>Click anywhere. Learn where it is.</h1>
+  <p class="lead">
+    
+    Any country or province: an overview, customs, history, key events and notable people. Fully offline. The interface is in Chinese.
+  </p>
+  <div class="actions">
+    <a class="btn btn-primary" href="https://github.com/chengffei/shanhai/releases/latest">Download Shanhai</a>
+    <a class="btn btn-secondary" href="https://github.com/chengffei/shanhai">View on GitHub</a>
+  </div>
+  <p class="meta">
+    
+    Free and open source. Native Mac app. macOS 26 or later, Apple silicon. Chinese interface.
+  </p>
+</header>
+
+<div class="wrap">
+  <div class="shot">
+    <img src="../political.jpg" width="1600" height="1025" alt="Shanhai in the political style, with China selected and the information panel open" loading="eager">
+  </div>
+</div>
+
+<section id="about" class="wrap narrow">
+  <h2>What is Shanhai?</h2>
+  <p class="definition">
+    
+    Shanhai is a free, open-source globe for Mac, named after the Classic of Mountains and Seas. It draws the Earth with its own Metal renderer. You can click any of 4,468 provinces worldwide, and a side panel tells you about the place: basic facts, customs, history and notable people. Four map styles, 3D terrain and a monsoon simulation make geography good to look at and easy to follow. All data ships inside the app, so it works offline. The interface is in Chinese only.
+  </p>
+</section>
+
+<section id="features" class="wrap">
+  <h2>One globe, four ways to see it.</h2>
+  <p class="section-lead">Political, terrain, vintage and black gold, one keystroke apart.</p>
+  <div class="gallery">
+    <figure><div class="shot"><img src="../terrain.jpg" width="1600" height="1025" alt="Terrain style in 3D" loading="lazy"></div><figcaption>Terrain: satellite imagery with relief</figcaption></figure>
+    <figure><div class="shot"><img src="../monsoon.jpg" width="1600" height="1025" alt="Black gold style with the monsoon layer" loading="lazy"></div><figcaption>Black gold with monsoon: winds and rain, month by month</figcaption></figure>
+    <figure><div class="shot"><img src="../vintage.jpg" width="1600" height="1025" alt="Vintage globe style" loading="lazy"></div><figcaption>Vintage: a caramel leather globe</figcaption></figure>
+  </div>
+  <div class="grid" style="margin-top:48px">
+    <div class="card">
+      <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>
+      <h3>Down to provinces</h3>
+      <p>4,468 provinces worldwide. Pick a country from afar, a province up close.</p>
+    </div>
+    <div class="card">
+      <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+      <h3>The story of a place</h3>
+      <p>Facts, an overview, customs, history, events that happened there and the people born or active there.</p>
+    </div>
+    <div class="card">
+      <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18 9 8l4 6 3-4 5 8z"/></svg>
+      <h3>3D terrain</h3>
+      <p>Tilt to see mountains rise. Hillshading, shadows and ambient occlusion are computed live in shaders.</p>
+    </div>
+    <div class="card">
+      <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h15a3 3 0 1 1-3 3"/><path d="M3 16h7"/></svg>
+      <h3>Monsoon simulation</h3>
+      <p>Monthly surface winds as particles, rainfall, monsoon regions and the rain belt. Play it or drag through the months.</p>
+    </div>
+    <div class="card">
+      <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>
+      <h3>Search</h3>
+      <p>Countries, provinces and cities. Pick one and the globe flies there.</p>
+    </div>
+    <div class="card">
+      <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10M8 9l4 4 4-4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+      <h3>Fully offline</h3>
+      <p>Maps, satellite imagery and all the text ship inside the app. No network needed, no data collected.</p>
+    </div>
+  </div>
+</section>
+
+<section id="install" class="wrap">
+  <h2>Install</h2>
+  <p class="section-lead">
+    
+    One line in Terminal. The script checks the signature and puts Shanhai in Applications.
+  </p>
+  <pre class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/chengffei/shanhai/main/install.sh | bash</code></pre>
+  <p class="note" style="margin-bottom:40px">
+    
+    Or <a href="https://github.com/chengffei/shanhai/releases/latest">download the disk image</a> and install it by hand:
+  </p>
+  <div class="steps">
+    <div class="step">
+      <h3>Drag to Applications</h3>
+      <p>Open the disk image and drag Shanhai into the Applications folder.</p>
+    </div>
+    <div class="step">
+      <h3>Open it once</h3>
+      <p>Double-click Shanhai. When macOS says it can’t verify the developer, click Done.</p>
+    </div>
+    <div class="step">
+      <h3>Allow in Settings</h3>
+      <p>In System Settings › Privacy &amp; Security, scroll down and click Open Anyway.</p>
+    </div>
+  </div>
+  <p class="note">
+    
+    Requires macOS 26 or later on Apple silicon. The download is about 400 MB, mostly high-resolution satellite maps.
+  </p>
+</section>
+
+<section id="faq" class="wrap">
+  <h2>FAQ</h2>
+  <p class="section-lead">Common questions about installing and using Shanhai.</p>
+  <div class="faq">
+    <details><summary>Does Shanhai have an English interface?</summary><p>No. Shanhai is made for Chinese readers; the interface and all place descriptions are in Chinese.</p></details>
+    <details><summary>Does it need the internet?</summary><p>No. Maps, satellite imagery and descriptions are all inside the app.</p></details>
+    <details><summary>Where do the descriptions come from?</summary><p>From open sources such as Wikipedia and Wikidata, compiled and bundled with the app. Satellite imagery is Sentinel-2 cloudless.</p></details>
+    <details><summary>Is Shanhai free?</summary><p>Yes. Shanhai is free and open source under the GPL-3.0.</p></details>
+    <details><summary>Why does macOS say it can’t verify the developer?</summary><p>Shanhai isn’t notarized by Apple. Install with the Terminal command to avoid the warning, or open the app once, dismiss the warning, then click Open Anyway in System Settings › Privacy &amp; Security.</p></details>
+    <details><summary>Does it run on Intel Macs or older macOS?</summary><p>No. Shanhai needs Apple silicon and macOS 26 or later.</p></details>
+  </div>
+</section>
+
+<footer class="wrap">
+  <p>Shanhai is open source under the GPL-3.0</p>
+  <p><a href="https://github.com/chengffei/shanhai">github.com/chengffei/shanhai</a></p>
+  <p>
+    
+    Made by <a href="https://github.com/chengffei">Felix Atelier</a> · Version 0.1.0 · Last updated <time datetime="2026-11-29">29 November 2026</time>
+  </p>
+</footer>
+<script>
+  for (const d of document.querySelectorAll('details.langs')) {
+    document.addEventListener('click', e => { if (!d.contains(e.target)) d.removeAttribute('open') })
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') d.removeAttribute('open') })
+  }
+</script>
+</body>
+</html>
