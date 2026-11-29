@@ -69,3 +69,7 @@ Sentinel-2 cloudless 影像只允许非商业使用。由它生成的 `physical.
 ## 许可
 
 代码以 [GPL-3.0](LICENSE) 发布。提交 PR 前请阅读并同意 [CLA](CLA.md)。数据按上表各自的许可。
+
+---
+
+<sub>Made by Felix Atelier</sub>

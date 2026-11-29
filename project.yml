@@ -40,7 +40,7 @@ targets:
         CFBundleDevelopmentRegion: zh-Hans
         LSMinimumSystemVersion: "26.0"
         LSApplicationCategoryType: public.app-category.education
-        NSHumanReadableCopyright: "© 2026 Felix"
+        NSHumanReadableCopyright: "© 2026 Felix Atelier"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.chengffei.shanhai
