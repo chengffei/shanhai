@@ -10,6 +10,10 @@ import json
 import re
 from pathlib import Path
 
+# 语言按钮图标（和 Leaf、Nib 官网一致）
+GLOBE_SVG = '<svg class="globe" viewBox="0 0 16 16" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="8" cy="8" r="6.4"/><ellipse cx="8" cy="8" rx="2.8" ry="6.4"/><path d="M1.6 8h12.8M2.6 4.8h10.8M2.6 11.2h10.8"/></g></svg>'
+CHEVRON_SVG = '<svg class="chevron" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.8l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).parent
 SITE = "https://chengffei.github.io/shanhai/"
@@ -70,7 +74,7 @@ def head(lang, page, body):
         *[f'<link rel="alternate" hreflang="{p["html_lang"]}" href="{p["url"]}">' for p in PAGES.values()],
         f'<link rel="alternate" hreflang="x-default" href="{SITE}">',
         f'<link rel="alternate" type="text/plain" title="llms.txt" href="{SITE}llms.txt">',
-        '<meta name="theme-color" content="#ffffff">', '<meta property="og:type" content="website">',
+        '<meta name="theme-color" content="#f4f6f8">', '<meta property="og:type" content="website">',
         '<meta property="og:site_name" content="山海 Shanhai">', f'<meta property="og:url" content="{page["url"]}">',
         f'<meta property="og:title" content="{esc(page["title"])}">', f'<meta property="og:description" content="{esc(page["og_description"])}">',
         f'<meta property="og:image" content="{SITE}images/og.png">', '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
@@ -84,7 +88,7 @@ def head(lang, page, body):
 def toggle(lang):
     o = PAGES[PAGES[lang]["other"]]
     href = "en/" if lang == "zh" else "../"
-    return f'<a class="lang-toggle" href="{href}" hreflang="{o["html_lang"]}" lang="{o["html_lang"]}">{o["name"]}</a>'
+    return f'<a class="lang-toggle" href="{href}" hreflang="{o["html_lang"]}" lang="{o["html_lang"]}">{GLOBE_SVG}<span>{o["name"]}</span></a>'
 
 
 def main():
