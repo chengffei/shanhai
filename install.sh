@@ -31,7 +31,9 @@ APP="$WORK/unzipped/山海.app"
 codesign --verify --deep --strict "$APP" 2>/dev/null || { echo "错误：代码签名无效" >&2; exit 1; }
 [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist")" = "$BUNDLE_ID" ] \
     || { echo "错误：Bundle ID 不符" >&2; exit 1; }
-codesign -dv "$APP" 2>&1 | grep -q "TeamIdentifier=$TEAM_ID" || { echo "错误：签名者不符" >&2; exit 1; }
+# 先读完 codesign 的输出再比较：接 grep -q 时 codesign 可能收到 SIGPIPE，pipefail 会把它当成签名不符。
+SIGNER=$(codesign -dv "$APP" 2>&1 | sed -n 's/^TeamIdentifier=//p')
+[ "$SIGNER" = "$TEAM_ID" ] || { echo "错误：签名者不符（${SIGNER:-无}）" >&2; exit 1; }
 
 pkill -x Shanhai 2>/dev/null && sleep 1 || true
 rm -rf "$DEST/山海.app"
