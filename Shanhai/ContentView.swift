@@ -16,6 +16,11 @@ struct ContentView: View {
         ZStack(alignment: .trailing) {
             GlobeView(controller: controller)
                 .ignoresSafeArea()
+            if controller.rendererFailed {
+                Text("地理数据加载失败").foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color(red: 0.035, green: 0.045, blue: 0.075).ignoresSafeArea())
+            }
             if hasSelection {
                 InfoPanel(controller: controller)
                     .frame(width: 380)
@@ -41,10 +46,10 @@ struct ContentView: View {
             }
         }
         .overlay(alignment: .top) {
-            if controller.loadingStyle {
+            if controller.loadingStyle || controller.styleFailed {
                 HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
-                    Text("正在准备\(controller.mode.title)底图…").font(.callout)
+                    if controller.loadingStyle { ProgressView().controlSize(.small) }
+                    Text(controller.loadingStyle ? "正在准备\(controller.mode.title)底图…" : "\(controller.mode.title)底图加载失败").font(.callout)
                 }
                 .padding(.horizontal, 14).padding(.vertical, 8)
                 .glassEffect(.regular, in: .capsule)
@@ -52,7 +57,7 @@ struct ContentView: View {
                 .transition(.opacity)
             }
         }
-        .animation(.smooth(duration: 0.2), value: controller.loadingStyle)
+        .animation(.smooth(duration: 0.2), value: controller.loadingStyle || controller.styleFailed)
         .animation(.smooth(duration: 0.3), value: controller.climateOn)
         .onChange(of: controller.searchRequest) { if !fullScreen { searchFocused = true } }
         .overlay(alignment: .bottomLeading) { HoverName(controller: controller).padding(16) }
@@ -149,8 +154,7 @@ struct ContentView: View {
         case .country(let id): controller.select(country: id)
         case .region(let id): controller.select(region: id)
         case .city(let lat, let lon):
-            controller.fly(to: lat, lon: lon, extentDeg: 1.5)
-            controller.select(lat: lat, lon: lon)
+            controller.select(cityLat: lat, lon: lon)
         }
         query = ""
     }
@@ -271,8 +275,7 @@ struct FloatingSearch: View {
         case .country(let id): controller.select(country: id)
         case .region(let id): controller.select(region: id)
         case .city(let lat, let lon):
-            controller.fly(to: lat, lon: lon, extentDeg: 1.5)
-            controller.select(lat: lat, lon: lon)
+            controller.select(cityLat: lat, lon: lon)
         }
         query = ""; focused = false
     }

@@ -10,6 +10,11 @@ struct ShanhaiApp: App {
         }
     }()
 
+    init() {
+        // 只有一个地球（相机、渲染器都是共享的），不让窗口合并成标签页，也就没有标签栏上的「＋」
+        NSWindow.allowsAutomaticWindowTabbing = false
+    }
+
     var body: some Scene {
         WindowGroup {
             if let controller {
@@ -23,6 +28,12 @@ struct ShanhaiApp: App {
         }
         .defaultSize(width: 1280, height: 820)
         .commands {
+            // 去掉「新建窗口」：第二个窗口会抢走共享的视图和渲染器，旧窗口就不动了
+            CommandGroup(replacing: .newItem) {}
+            // 「文件」菜单空了会整个消失，里面的「关闭」也跟着没了，补到「窗口」菜单
+            CommandGroup(before: .windowSize) {
+                Button("关闭") { NSApp.keyWindow?.performClose(nil) }.keyboardShortcut("w")
+            }
             if let c = controller {
                 CommandMenu("地图") {
                     Button("普通") { c.mode = .political }.keyboardShortcut("1")

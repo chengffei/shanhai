@@ -88,17 +88,47 @@ extension simd_double4x4 {
     }
 }
 
-/// 射线与单位球求交，返回经纬度（度）
-func pickLatLon(ndc: SIMD2<Double>, invViewProj: simd_double4x4, eye: SIMD3<Double>) -> (lat: Double, lon: Double)? {
+/// 射线与地面求交，返回经纬度（度）。relief 是地形放大倍数（半径/米），0 时地面就是单位球；
+/// 有起伏时沿射线从最高的山顶高度往下走，取第一次碰到地面的位置，与屏幕上看到的一致
+func pickLatLon(ndc: SIMD2<Double>, invViewProj: simd_double4x4, eye: SIMD3<Double>,
+                relief: Double = 0, height: (_ lat: Double, _ lon: Double) -> Double = { _, _ in 0 }) -> (lat: Double, lon: Double)? {
     let a = invViewProj * SIMD4(ndc.x, ndc.y, 0, 1)
     let b = invViewProj * SIMD4(ndc.x, ndc.y, 1, 1)
     let p0 = SIMD3(a.x, a.y, a.z) / a.w, p1 = SIMD3(b.x, b.y, b.z) / b.w
     let d = simd_normalize(p1 - p0)
-    let bq = simd_dot(eye, d), c = simd_dot(eye, eye) - 1
-    let disc = bq * bq - c
-    guard disc >= 0 else { return nil }
-    let t = -bq - disc.squareRoot()
-    guard t > 0 else { return nil }
-    let p = simd_normalize(eye + d * t)
-    return (asin(p.y) * 180 / .pi, atan2(p.x, p.z) * 180 / .pi)
+    let bq = simd_dot(eye, d)
+    /// 射线与半径 r 的球的两个交点
+    func hits(_ r: Double) -> (near: Double, far: Double)? {
+        let disc = bq * bq - (simd_dot(eye, eye) - r * r)
+        guard disc >= 0 else { return nil }
+        return (-bq - disc.squareRoot(), -bq + disc.squareRoot())
+    }
+    func latLon(_ t: Double) -> (lat: Double, lon: Double) {
+        let p = simd_normalize(eye + d * t)
+        return (asin(p.y) * 180 / .pi, atan2(p.x, p.z) * 180 / .pi)
+    }
+    let sea = hits(1)
+    if relief > 0 {
+        guard let shell = hits(1 + 9000 * relief), shell.far > 0 else { return nil }
+        func below(_ t: Double) -> Bool {
+            let g = latLon(t)
+            return simd_length(eye + d * t) <= 1 + height(g.lat, g.lon) * relief
+        }
+        // 走到海平面为止；擦过地球边缘的射线走到穿出为止（可能碰到边缘的山）
+        var t0 = max(0, shell.near)
+        let end = sea.map { $0.near } ?? shell.far
+        guard end > t0 else { return nil }
+        let steps = min(400, max(1, Int((end - t0) / 0.0015)) + 1)   // 半个网格一步
+        let dt = (end - t0) / Double(steps)
+        for _ in 0..<steps {
+            var lo = t0, hi = t0 + dt
+            if below(hi) {
+                for _ in 0..<16 { let m = (lo + hi) / 2; if below(m) { hi = m } else { lo = m } }
+                return latLon(hi)
+            }
+            t0 = hi
+        }
+    }
+    guard let sea, sea.near > 0 else { return nil }
+    return latLon(sea.near)
 }

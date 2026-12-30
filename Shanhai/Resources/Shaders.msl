@@ -24,8 +24,28 @@ static float3 spherePoint(float latr, float lonr) {
 }
 
 static float heightAt(texture2d<float> heightTex, float2 uv) {
-    constexpr sampler s(filter::linear, address::repeat);
+    // 纵向不能 repeat：极点那一行会和对面极的高程混在一起
+    constexpr sampler s(filter::linear, s_address::repeat, t_address::clamp_to_edge);
     return max(heightTex.sample(s, uv, level(0)).r, 0.0);
+}
+
+// 地形网格的格数，与 Swift 端 ReliefGrid 一致
+constant float2 RELIEF_GRID = float2(2048.0, 1024.0);
+
+// 地形网格表面在这一点的高程：网格顶点之间是平面，按所在三角形插值（三角形划分同 buildMesh）。
+// 贴着地面画的线要用它，直接取 5 km 高程会在谷地里低于网格面、被挡掉
+static float surfaceHeightAt(texture2d<float> heightTex, float2 uv) {
+    float2 g = uv * RELIEF_GRID;
+    float2 c = clamp(floor(g), float2(0.0), RELIEF_GRID - 1.0);
+    float2 f = g - c;
+    float b = heightAt(heightTex, (c + float2(1, 0)) / RELIEF_GRID);
+    float d = heightAt(heightTex, (c + float2(0, 1)) / RELIEF_GRID);
+    if (f.x + f.y <= 1.0) {
+        float a = heightAt(heightTex, c / RELIEF_GRID);
+        return a + (b - a) * f.x + (d - a) * f.y;
+    }
+    float e = heightAt(heightTex, (c + 1.0) / RELIEF_GRID);
+    return e + (d - e) * (1.0 - f.x) + (b - e) * (1.0 - f.y);
 }
 
 // ---------- 地球 ----------
@@ -58,7 +78,7 @@ vertex GlobeOut globe_vertex(uint vid [[vertex_id]],
 static float4 globe_shade(GlobeOut in, constant Uniforms &u,
                           texture2d<float> base, texture2d<uint> regionTex,
                           texture2d<uint> countryTex, texture2d<float> heightTex) {
-    constexpr sampler s(filter::linear, mip_filter::linear, address::repeat, max_anisotropy(8));
+    constexpr sampler s(filter::linear, mip_filter::linear, s_address::repeat, t_address::clamp_to_edge, max_anisotropy(8));
     // 用 uv 的导数取 mip，经线接缝处 uv 跳变由网格重复列避免
     float3 color = base.sample(s, in.uv).rgb;
 
@@ -116,7 +136,7 @@ static float4 globe_shade(GlobeOut in, constant Uniforms &u,
     }
     if (style == 1) {
         // 地形浮雕：晕渲 + 山体投影 + 环境光遮蔽，光源固定在西北、仰角 35°（制图惯例）
-        constexpr sampler hs(filter::linear, address::repeat);
+        constexpr sampler hs(filter::linear, s_address::repeat, t_address::clamp_to_edge);
         float2 texel = 1.0 / float2(heightTex.get_width(), heightTex.get_height());
         float lat = PI * 0.5 - in.uv.y * PI;
         float coslat = max(cos(lat), 0.05);
@@ -200,7 +220,7 @@ vertex LineOut line_vertex(uint vid [[vertex_id]],
     float lonr = ll.x * PI / 180.0, latr = ll.y * PI / 180.0;
     float2 uv = float2((ll.x + 180.0) / 360.0, (90.0 - ll.y) / 180.0);
     float3 n = spherePoint(latr, lonr);
-    float3 p = n * (1.0 + heightAt(heightTex, uv) * u.params.x);
+    float3 p = n * (u.params.x > 0.0 ? 1.0 + surfaceHeightAt(heightTex, uv) * u.params.x : 1.0);
     p += n * distance(p, u.eye.xyz) * 0.0015;     // 抬离地表，避免与地面互相遮挡
     LineOut o;
     o.position = u.viewProj * float4(p, 1.0);

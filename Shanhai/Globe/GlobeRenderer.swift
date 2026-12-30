@@ -44,26 +44,44 @@ final class GlobeRenderer: NSObject, MTKViewDelegate {
     private var depthOff: MTLDepthStencilState!
     private struct Mesh { let uv: MTLBuffer; let index: MTLBuffer; let count: Int }
     private var smoothMesh: Mesh!      // 512×256：没有起伏时球面够圆
-    private var reliefMesh: Mesh!      // 2048×1024：地形视图，约 20 km 一格
+    private var reliefMesh: Mesh!      // ReliefGrid：地形视图，约 20 km 一格
     private var political: MTLTexture!
-    private var physical: MTLTexture?
     private var lazyTextures: [String: MTLTexture] = [:]
     private var lazyLoading: Set<String> = []
+    private var lazyFailed: Set<String> = []      // 加载失败的，换一次风格再试，免得每帧都重试
     private let geoDir = Bundle.main.resourceURL!.appendingPathComponent("Geo")
 
-    /// 复古、黑金底图第一次用到时才后台加载（各约 90 MB 显存）
+    private static func lazyName(_ mode: MapMode) -> String? {
+        switch mode { case .political: nil; case .terrain: "physical"; case .vintage: "vintage"; case .blackgold: "blackgold" }
+    }
+
+    func retryFailedBases() { lazyFailed.removeAll() }
+
+    /// 把当前风格底图的加载情况告诉界面
+    private func syncBaseState() {
+        guard let controller else { return }
+        let name = GlobeRenderer.lazyName(controller.mode)
+        let loading = name.map(lazyLoading.contains) ?? false, failed = name.map(lazyFailed.contains) ?? false
+        if controller.loadingStyle != loading { controller.loadingStyle = loading }
+        if controller.styleFailed != failed { controller.styleFailed = failed }
+    }
+
+    /// 复古、黑金底图第一次用到时才后台加载（各约 90 MB 显存）；地形底图启动时就开始加载
+    @discardableResult
     private func lazyTexture(_ name: String) -> MTLTexture? {
         if let t = lazyTextures[name] { return t }
-        if !lazyLoading.contains(name) {
+        if !lazyLoading.contains(name) && !lazyFailed.contains(name) {
             lazyLoading.insert(name)
-            controller?.loadingStyle = true
             let loader = MTKTextureLoader(device: device), dir = geoDir
             DispatchQueue.global(qos: .userInitiated).async { [weak self] in
                 let t = try? GlobeRenderer.loadBase(loader, dir, name)
                 DispatchQueue.main.async {
-                    self?.lazyTextures[name] = t
-                    self?.controller?.loadingStyle = false
-                    self?.controller?.requestRedraw()
+                    guard let self else { return }
+                    self.lazyLoading.remove(name)
+                    if let t { self.lazyTextures[name] = t } else { self.lazyFailed.insert(name) }
+                    self.syncBaseState()
+                    self.controller?.requestRedraw()
+                    // 加载与建网格时的大块临时内存已释放，但分配器会留着；主动还给系统
                     malloc_zone_pressure_relief(nil, 0)
                 }
             }
@@ -73,12 +91,7 @@ final class GlobeRenderer: NSObject, MTKViewDelegate {
 
     /// 当前风格实际用的底图与风格编号（底图还没加载好时先退回普通）
     private func baseFor(_ mode: MapMode) -> (MTLTexture, Float) {
-        switch mode {
-        case .terrain: if let physical { return (physical, 1) }
-        case .vintage: if let v = lazyTexture("vintage") { return (v, 2) }
-        case .blackgold: if let v = lazyTexture("blackgold") { return (v, 3) }
-        case .political: break
-        }
+        if let name = GlobeRenderer.lazyName(mode), let t = lazyTexture(name) { return (t, mode.styleIndex) }
         return (political, 0)
     }
     // MARK: 季风图层（第一次打开时才加载，约 6 MB 数据 + 5 MB 粒子）
@@ -137,7 +150,12 @@ final class GlobeRenderer: NSObject, MTKViewDelegate {
     }
 
     private var atlas: LabelAtlas?
-    private var labelBuffer: MTLBuffer
+    // CPU 写第 N+1 帧时 GPU 可能还在读第 N 帧，所以轮换三份；信号量保证轮到的那份已经用完
+    private static let framesInFlight = 3
+    private let labelBuffers: [MTLBuffer]
+    private var labelFrame = 0
+    private var labelBuffer: MTLBuffer { labelBuffers[labelFrame] }
+    private let inFlight = DispatchSemaphore(value: GlobeRenderer.framesInFlight)
     private var labelCount = 0
     private static let maxLabels = 1500
 
@@ -172,30 +190,26 @@ final class GlobeRenderer: NSObject, MTKViewDelegate {
 
     private(set) var invViewProj = simd_double4x4()
     private(set) var eye = SIMD3<Double>()
+    /// 这一帧的地形放大倍数（半径/米），没有起伏的风格是 0。点选和标签按它对齐地面
+    private(set) var relief = 0.0
 
     init(view: MTKView, geo: GeoData) throws {
         device = view.device!
         queue = device.makeCommandQueue()!
         self.geo = geo
-        labelBuffer = device.makeBuffer(length: MemoryLayout<LabelInstance>.stride * GlobeRenderer.maxLabels, options: .storageModeShared)!
+        let dev = device
+        labelBuffers = (0..<GlobeRenderer.framesInFlight).map { _ in
+            dev.makeBuffer(length: MemoryLayout<LabelInstance>.stride * GlobeRenderer.maxLabels, options: .storageModeShared)!
+        }
         super.init()
         try buildPipelines(view: view)
         smoothMesh = buildMesh(columns: 512, rows: 256)
-        reliefMesh = buildMesh(columns: 2048, rows: 1024)
+        reliefMesh = buildMesh(columns: ReliefGrid.columns, rows: ReliefGrid.rows)
         let loader = MTKTextureLoader(device: device)
-        let geoDir = Bundle.main.resourceURL!.appendingPathComponent("Geo")
         political = try GlobeRenderer.loadBase(loader, geoDir, "political")
         atlas = LabelAtlas(device: device)
         // 地形底图放后台，先出画面
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let phys = try? GlobeRenderer.loadBase(loader, geoDir, "physical")
-            DispatchQueue.main.async {
-                self?.physical = phys
-                self?.controller?.requestRedraw()
-                // 加载与建网格时的大块临时内存已释放，但分配器会留着；主动还给系统
-                malloc_zone_pressure_relief(nil, 0)
-            }
-        }
+        lazyTexture("physical")
     }
 
     /// 优先读 BC1 压缩的 KTX（自带 mipmap，直接进显存）；没有就退回 JPG
@@ -210,7 +224,7 @@ final class GlobeRenderer: NSObject, MTKViewDelegate {
 
     private func buildPipelines(view: MTKView) throws {
         // 着色器在运行时编译：不依赖 Xcode 的 Metal 工具链，系统会缓存编译结果
-        let url = Bundle.main.url(forResource: "Shaders", withExtension: "msl")!
+        guard let url = Bundle.main.url(forResource: "Shaders", withExtension: "msl") else { throw CocoaError(.fileNoSuchFile) }
         let lib = try device.makeLibrary(source: String(contentsOf: url, encoding: .utf8), options: nil)
         func pso(_ v: String, _ f: String, blend: Bool) throws -> MTLRenderPipelineState {
             let d = MTLRenderPipelineDescriptor()
@@ -269,6 +283,7 @@ final class GlobeRenderer: NSObject, MTKViewDelegate {
 
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) { controller?.requestRedraw() }
 
+    private var physical: MTLTexture? { lazyTextures["physical"] }
     var physicalReady: Bool { physical != nil }
 
     /// 离屏渲染一张正方形地球（做图标用）：不画标签；sky = false 时背景透明
@@ -389,7 +404,9 @@ final class GlobeRenderer: NSObject, MTKViewDelegate {
         eye = cam.frame.eye
 
         let (baseTex, style) = baseFor(controller.mode)
+        syncBaseState()
         let terrain = style == 1
+        relief = terrain ? cam.reliefExaggeration / 6_371_000 : 0
         var u = Uniforms()
         u.viewProj = vp.float
         u.invViewProj = invViewProj.float
@@ -398,17 +415,19 @@ final class GlobeRenderer: NSObject, MTKViewDelegate {
         let f = cam.frame
         let l = simd_normalize(f.eye - f.target * 0.2 + f.up * 0.6 - simd_cross(f.up, f.eye) * 0.4)
         u.light = SIMD4(Float(l.x), Float(l.y), Float(l.z), 0)
-        let exaggeration: Float = terrain ? Float(cam.reliefExaggeration / 6_371_000) : 0
-        u.params = SIMD4(exaggeration, regionLineAlpha(cam), 0.55, style)
+        u.params = SIMD4(Float(relief), regionLineAlpha(cam), 0.55, style)
         u.sel = SIMD4(UInt32(controller.selectedRegion), UInt32(controller.selectedCountry), UInt32(controller.hoverRegion), UInt32(controller.hoverCountry))
         u.viewport = SIMD4(Float(size.width), Float(size.height), Float(scale), Float(cam.altitude))
 
+        inFlight.wait()
+        labelFrame = (labelFrame + 1) % GlobeRenderer.framesInFlight
         updateLabels(camera: cam, vp: vp, size: size, scale: scale, terrain: terrain)
 
         let now = CACurrentMediaTime()
         let dt = Float(min(0.05, now - lastFrame))
         lastFrame = now
         let cb = queue.makeCommandBuffer()!
+        cb.addCompletedHandler { [inFlight] _ in inFlight.signal() }
 
         // 季风图层：先用计算着色器推进风的粒子
         let climA = Float(controller.climateFade)
@@ -574,7 +593,7 @@ final class GlobeRenderer: NSObject, MTKViewDelegate {
             let la = lat * .pi / 180, lo = lon * .pi / 180
             let p = SIMD3(cos(la) * sin(lo), sin(la), cos(la) * cos(lo))
             guard simd_dot(p, simd_normalize(eye - p)) > 0.18 else { return nil }   // 贴着地球边缘的不标
-            let c = vp * SIMD4(p, 1)
+            let c = vp * SIMD4(relief > 0 ? p * (1 + geo.surfaceHeight(lat: lat, lon: lon) * relief) : p, 1)
             guard c.w > 0 else { return nil }
             let x = (c.x / c.w * 0.5 + 0.5) * size.width, y = (0.5 - c.y / c.w * 0.5) * size.height
             guard x > -80, y > -30, x < size.width + 80, y < size.height + 30 else { return nil }

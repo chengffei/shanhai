@@ -12,7 +12,7 @@ final class LabelAtlas {
         var anchor: SIMD2<Float>  // 地点在标签内的位置（点，左上原点）
     }
 
-    let texture: MTLTexture
+    private(set) var texture: MTLTexture
     static let scale: CGFloat = 2
     static let width = 4096, height = 2048
     private var entries: [Int: Entry] = [:]
@@ -34,10 +34,14 @@ final class LabelAtlas {
     private static let dot: CGFloat = 9     // 城市标签左侧圆点占的宽度
 
     init?(device: MTLDevice) {
-        let td = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rg8Unorm, width: LabelAtlas.width, height: LabelAtlas.height, mipmapped: false)
-        td.usage = .shaderRead
-        guard let tex = device.makeTexture(descriptor: td) else { return nil }
+        guard let tex = LabelAtlas.makeTexture(device) else { return nil }
         texture = tex
+    }
+
+    private static func makeTexture(_ device: MTLDevice) -> MTLTexture? {
+        let td = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rg8Unorm, width: width, height: height, mipmapped: false)
+        td.usage = .shaderRead
+        return device.makeTexture(descriptor: td)
     }
 
     /// 取标签；没排过就现排。返回 nil 表示图集刚满、本帧放弃
@@ -50,6 +54,8 @@ final class LabelAtlas {
         entries.removeAll(keepingCapacity: true)
         x = 0; y = 0; rowH = 0
         generation += 1
+        // 换一张新的：上一帧 GPU 可能还在读旧图，原地覆盖会闪乱码。旧图等那一帧画完自动释放
+        if let tex = LabelAtlas.makeTexture(texture.device) { texture = tex }
     }
 
     private func rasterize(key: Int, text: String, style: Style) -> Entry? {

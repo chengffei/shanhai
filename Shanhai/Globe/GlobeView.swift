@@ -20,15 +20,19 @@ struct GlobeView: NSViewRepresentable {
             r.controller = controller
             v.renderer = r
             v.delegate = r
-            controller.view = v
             controller.renderer = r
+            controller.attach(v)
         } catch {
             NSLog("Shanhai renderer init failed: \(error)")
+            DispatchQueue.main.async { controller.rendererFailed = true }
         }
         return v
     }
 
     func updateNSView(_ nsView: GlobeMTKView, context: Context) {}
+
+    // display link 强引用视图，关窗时不停掉的话视图和渲染器都放不掉
+    static func dismantleNSView(_ nsView: GlobeMTKView, coordinator: ()) { nsView.setContinuous(false) }
 }
 
 final class GlobeMTKView: MTKView {
@@ -46,12 +50,42 @@ final class GlobeMTKView: MTKView {
             let l = displayLink(target: self, selector: #selector(tick))
             l.add(to: .main, forMode: .common)
             link = l
+            updateLink()
         } else {
             link?.invalidate(); link = nil
             needsDisplay = true
         }
     }
     @objc private func tick() { draw() }
+
+    /// 相机在动（飞行、惯性、拖动）时跟满刷新率；只有季风在播时 60 帧足够，应用在后台时降到 30
+    var cameraMoving = true { didSet { if cameraMoving != oldValue { updateLink() } } }
+
+    private func updateLink() {
+        guard let link else { return }
+        // 窗口最小化、被完全挡住时不出帧
+        link.isPaused = window.map { !$0.occlusionState.contains(.visible) } ?? true
+        let full = Float(max(60, window?.screen?.maximumFramesPerSecond ?? 60))
+        let rate: Float = cameraMoving ? full : (NSApp.isActive ? 60 : 30)
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: min(30, rate), maximum: rate, preferred: rate)
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        let nc = NotificationCenter.default
+        nc.removeObserver(self, name: NSWindow.didChangeOcclusionStateNotification, object: nil)
+        nc.removeObserver(self, name: NSWindow.didChangeScreenNotification, object: nil)
+        nc.removeObserver(self, name: NSApplication.didBecomeActiveNotification, object: nil)
+        nc.removeObserver(self, name: NSApplication.didResignActiveNotification, object: nil)
+        if let window {
+            nc.addObserver(self, selector: #selector(visibilityChanged), name: NSWindow.didChangeOcclusionStateNotification, object: window)
+            nc.addObserver(self, selector: #selector(visibilityChanged), name: NSWindow.didChangeScreenNotification, object: window)
+            nc.addObserver(self, selector: #selector(visibilityChanged), name: NSApplication.didBecomeActiveNotification, object: nil)
+            nc.addObserver(self, selector: #selector(visibilityChanged), name: NSApplication.didResignActiveNotification, object: nil)
+        }
+        updateLink()
+    }
+    @objc private func visibilityChanged() { updateLink() }
     private var downPoint: CGPoint?
     private var dragged = false
     private var lastDrag: (p: CGPoint, t: CFTimeInterval)?
@@ -70,7 +104,7 @@ final class GlobeMTKView: MTKView {
     func latLon(at p: CGPoint) -> (lat: Double, lon: Double)? {
         guard let r = renderer, bounds.width > 0 else { return nil }
         let ndc = SIMD2(Double(p.x / bounds.width) * 2 - 1, Double(p.y / bounds.height) * 2 - 1)
-        return pickLatLon(ndc: ndc, invViewProj: r.invViewProj, eye: r.eye)
+        return pickLatLon(ndc: ndc, invViewProj: r.invViewProj, eye: r.eye, relief: r.relief, height: r.geo.surfaceHeight)
     }
 
     override func mouseDown(with event: NSEvent) {

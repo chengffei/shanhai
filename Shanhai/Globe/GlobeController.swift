@@ -21,10 +21,19 @@ enum MapMode: String, CaseIterable {
 @Observable
 final class GlobeController {
     let geo: GeoData
-    var camera = Camera() { didSet { if camera != oldValue { requestRedraw() } } }
-    var mode: MapMode = .political { didSet { requestRedraw() } }
-    /// 切到复古、黑金且底图还在加载时为 true，界面上显示加载提示
+    var camera = Camera() { didSet { if camera != oldValue { lastCameraMove = CACurrentMediaTime(); requestRedraw() } } }
+    @ObservationIgnored private var lastCameraMove = 0.0
+    var mode: MapMode = .political {
+        didSet {
+            if mode != oldValue { renderer?.retryFailedBases() }
+            requestRedraw()
+        }
+    }
+    /// 当前风格的底图还在加载、加载失败，界面上各有提示
     var loadingStyle = false
+    var styleFailed = false
+    /// 渲染器建不起来（着色器编译失败、底图损坏），地球画不出来
+    var rendererFailed = false
     /// 右侧面板占掉的宽度（点）。地球的投影中心左移一半，选中处留在可见区域中央
     @ObservationIgnored var rightInset: Double = 0 {
         didSet { if rightInset != oldValue { animating = true } }
@@ -72,6 +81,13 @@ final class GlobeController {
         view.needsDisplay = true
     }
 
+    /// 新建的视图接上当前状态：关窗再开时季风可能还开着，animating 没有变化就不会再通知
+    func attach(_ v: GlobeMTKView) {
+        view = v
+        lastStep = CACurrentMediaTime()
+        v.setContinuous(animating)
+    }
+
     private var animating = false {
         didSet {
             guard animating != oldValue, let view = view as? GlobeMTKView else { return }
@@ -89,18 +105,25 @@ final class GlobeController {
         selectedCountry = hit.country
     }
 
+    /// 搜索城市：飞过去就是省级高度，所以不看当前高度，直接选中所在的省
+    func select(cityLat lat: Double, lon: Double) {
+        fly(to: lat, lon: lon, extentDeg: 1.5)
+        (selectedRegion, selectedCountry) = geo.lookup(lat: lat, lon: lon)
+    }
+
+    /// 范围最多 26°：再大就飞到省级高度以上，省界淡出，看不到选中的是哪一块
     func select(region id: Int, animate: Bool = true) {
         guard let r = geo.region(id) else { return }
         selectedRegion = id
         selectedCountry = r.country
-        if animate { fly(to: r.label[1], lon: r.label[0], extentDeg: max(r.bbox[2] - r.bbox[0], r.bbox[3] - r.bbox[1])) }
+        if animate { fly(to: r.label[1], lon: r.label[0], extentDeg: min(26, geo.extentDeg(bbox: r.bbox, outline: r.outline))) }
     }
 
     func select(country id: Int, animate: Bool = true) {
         guard let c = geo.country(id) else { return }
         selectedRegion = 0
         selectedCountry = id
-        if animate { fly(to: c.label[1], lon: c.label[0], extentDeg: min(60, max(c.bbox[2] - c.bbox[0], c.bbox[3] - c.bbox[1]))) }
+        if animate { fly(to: c.label[1], lon: c.label[0], extentDeg: min(60, geo.extentDeg(bbox: c.bbox, outline: c.outline))) }
     }
 
     func clearSelection() { selectedRegion = 0; selectedCountry = 0 }
@@ -245,10 +268,14 @@ final class GlobeController {
         // 面板留白平滑过渡
         let diff = rightInset - currentInset
         currentInset = abs(diff) < 0.5 ? rightInset : currentInset + diff * min(1, dt * 12)
-        if flight == nil && velocity == .zero && animating && currentInset == rightInset && !climateOn && climateFade == 0 {
-            DispatchQueue.main.async { self.animating = false }
+        (view as? GlobeMTKView)?.cameraMoving = flight != nil || velocity != .zero || currentInset != rightInset || now - lastCameraMove < 0.3
+        if animating && idle {
+            // 排到下一轮执行，期间可能又开始了新的动画，要再看一次
+            DispatchQueue.main.async { if self.idle { self.animating = false } }
         }
     }
+
+    private var idle: Bool { flight == nil && velocity == .zero && currentInset == rightInset && !climateOn && climateFade == 0 }
 
     // MARK: 手势
 
